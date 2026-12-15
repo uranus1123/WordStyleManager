@@ -1,5 +1,7 @@
 # Word 样式管家 · 0.1 预览版
 
+[功能说明与操作指南](docs/功能说明.md) · [下载安装包（v0.1.0）](https://github.com/uranus1123/WordStyleManager/releases/tag/v0.1.0)
+
 适用于 Windows x64、64 位 Microsoft 365 桌面版 Word 和 .NET Framework 4.8。原生 COM 加载项，使用 Office PIA。仓库不含业务模板，直接读取外部文件。
 
 ## 使用
