@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Office=Microsoft.Office.Core;
 [assembly:ComVisible(false)]
-[assembly:System.Reflection.AssemblyVersion("0.1.0.0")]
+[assembly:System.Reflection.AssemblyVersion("0.1.1.0")]
 namespace StyleManager {
 [ComImport,ComVisible(true),Guid("B65AD801-ABAF-11D0-BB8B-00A0C90F2744"),InterfaceType(ComInterfaceType.InterfaceIsDual)]
 public interface IExtension {
@@ -26,10 +26,14 @@ public class WordTools:IExtension,Office.IRibbonExtensibility,IActions {
     ManagerPanel panel;
     bool ribbon;
     static void Trace(string text){
-        try{File.WriteAllText(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WordStyleManager","startup.log"),DateTime.Now+" "+text);}catch(IOException){}catch(UnauthorizedAccessException){}
+        try{
+            string file=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WordStyleManager","startup.log");
+            if(new FileInfo(file).Exists && new FileInfo(file).Length>262144)File.Delete(file);
+            File.AppendAllText(file,DateTime.Now.ToString("s")+" "+System.Diagnostics.Process.GetCurrentProcess().Id+" "+text+Environment.NewLine);
+        }catch(Exception){}
     }
     public void OnConnection(object application,int mode,object addin,IntPtr custom){app=application; Trace("Connected");}
-    public void OnDisconnection(int mode,IntPtr custom){Close();app=null;}
+    public void OnDisconnection(int mode,IntPtr custom){Trace("Disconnected");Close();app=null;}
     public void OnAddInsUpdate(IntPtr custom){}
     public void OnStartupComplete(IntPtr custom){}
     public void OnBeginShutdown(IntPtr custom){Close();}

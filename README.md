@@ -1,12 +1,12 @@
-# Word 样式管家 · 0.1 预览版
+# Word 样式管家 · 0.1.1 预览版
 
-[功能说明与操作指南](docs/功能说明.md) · [下载安装包（v0.1.0）](https://github.com/uranus1123/WordStyleManager/releases/tag/v0.1.0)
+[功能说明与操作指南](docs/功能说明.md) · [下载安装包（v0.1.1）](https://github.com/uranus1123/WordStyleManager/releases/tag/v0.1.1)
 
-适用于 Windows x64、64 位 Microsoft 365 桌面版 Word 和 .NET Framework 4.8。原生 COM 加载项，使用 Office PIA。仓库不含业务模板，直接读取外部文件。
+适用于 Windows x64、64 位 Microsoft 365 桌面版 Word 和 .NET Framework 4.8。Office 接口已嵌入加载项，只有编译时需要 Office PIA。仓库不含业务模板，直接读取外部文件。
 
 ## 使用
 
-1. 退出全部 Word 窗口，运行 Releases 中的 WordStyleManager-Setup.exe。选“是”安装或更新，选“否”卸载。仅写入当前用户目录和注册表，未签名。
+1. 退出全部 Word 窗口，运行 Releases 中的 WordStyleManager-Setup.exe。选“是”安装或修复，选“否”进入诊断与卸载选项。仅写入当前用户目录和注册表，未签名。
 2. 打开本地 DOCX 副本，进入“样式管家”，选择可信 DOTX 或 DOCX。模板须先关闭。同步会将模板路径记入文档变量，外发前请注意路径隐私。
 3. 点击“同步样式”，复核编号和版面并保存。使用浮动面板搜索、双击套用样式。切换文档后请从功能区重新打开。
 4. “检查清理”列出未引用的模板外自定义样式，经确认才删除。已被正文或其他样式引用的项目保留。不会按相似名称强行合并。
