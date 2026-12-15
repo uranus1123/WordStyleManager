@@ -2,8 +2,18 @@ using System;
 using System.IO;
 using System.IO.Compression;
 using StyleManager;
+using System.Linq;
+using System.Xml.Linq;
 class Smoke {
     [STAThread] static int Main(string[] args){
+        if(args.Length==1 && args[0]=="--ribbon"){
+            var xml=XDocument.Parse(new WordTools().GetCustomUI("Microsoft.Word.Document"));
+            var ids=xml.Descendants().Attributes("id").Select(a=>a.Value).ToArray();
+            if(ids.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=ids.Length||
+               xml.Descendants().Count(x=>x.Name.LocalName=="button")!=9)return 1;
+            Console.WriteLine("Ribbon: unique IDs, 9 actions");
+            return 0;
+        }
         string dir=Path.Combine(Path.GetTempPath(),"WordTest"+Guid.NewGuid());
         Directory.CreateDirectory(dir);
         dynamic app=null,d=null;
@@ -45,7 +55,7 @@ class Smoke {
             Console.WriteLine("HWND "+app.ActiveWindow.Hwnd);
             string log=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WordStyleManager","startup.log");
             Console.WriteLine(File.Exists(log)?File.ReadAllText(log):"No trace");
-            if(!File.ReadAllText(log).Contains("Ribbon requested"))throw new Exception("Ribbon not loaded");
+            if(!File.ReadAllText(log).Contains("Ribbon loaded"))throw new Exception("Ribbon not loaded");
             app.Visible=false;
             d.Content.Text="test";
             d.Styles.Add("ExtraUnused",2);

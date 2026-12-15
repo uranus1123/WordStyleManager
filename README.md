@@ -1,12 +1,12 @@
-# Word 样式管家 · 0.1.3 预览版
+# Word 样式管家 · 0.1.4 预览版
 
-[功能说明与操作指南](docs/功能说明.md) · [下载安装包（v0.1.3）](https://github.com/uranus1123/WordStyleManager/releases/tag/v0.1.3)
+[功能说明与操作指南](docs/功能说明.md) · [下载安装包（v0.1.4）](https://github.com/uranus1123/WordStyleManager/releases/tag/v0.1.4)
 
 适用于 Windows x64、64 位 Microsoft 365 桌面版 Word 和 .NET Framework 4.8。Office 接口已嵌入加载项，只有编译时需要 Office PIA。仓库不含业务模板，直接读取外部文件。
 
 ## 选择运行方式
 
-- **Word 功能区** 使用 `WordStyleManager-Setup.exe`。0.1.3 使用 64 位 WordBridge.dll 提供 COM 入口，从同目录加载 StyleManager.dll。可以直接覆盖安装 0.1.2。
+- **Word 功能区** 使用 `WordStyleManager-Setup.exe`。0.1.4 修复了功能区控件标识重复的问题。关闭 Word 后直接覆盖安装，打开文档，在“开始”旁选择“样式管家”。
 - **免安装浮动面板** 先用 Word 打开目标文档，再运行 `WordStyleManager-Standalone.exe`。无需注册本加载项，复用同一套文档操作。切换文档后点“连接当前 Word 文档”。只运行其中一种方式即可。
 
 ## 使用

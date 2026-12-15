@@ -23,9 +23,15 @@ public class ManagerPanel:Form {
         app=application;
         Text="样式管家   ·   双击套用样式";
         Font=new Font("Microsoft YaHei UI",10);
-        Width=352; Height=670; MinimumSize=new Size(340,450);
+        AutoScaleMode=AutoScaleMode.None;
+        float scale=Math.Max(1f,Font.Height/19f);
+        ClientSize=new Size((int)(350*scale),(int)(585*scale));
+        MinimumSize=new Size(Width,(int)(420*scale));
+        title.Height=(int)(56*scale);
+        buttons.Height=(int)(166*scale);
+        StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.SizableToolWindow;
-        Padding=new Padding(12);
+        Padding=new Padding((int)(12*scale));
         Controls.AddRange(new Control[]{list,search,title,buttons});
         search.TextChanged+=(s,e)=>Filter();
         list.DoubleClick+=(s,e)=>InvokeAction("Apply");
@@ -33,7 +39,7 @@ public class ManagerPanel:Form {
         string[] labels={"套用选中","选择模板","同步样式","检查清理","修复副本","锁定样式","解锁样式","图片适配","表格适配","图表适配"};
         for(int i=0;i<ids.Length;i++){
             string action=ids[i];
-            Button b=new Button{Text=labels[i],Width=91,Height=30};
+            Button b=new Button{Text=labels[i],Width=(int)(98*scale),Height=(int)(34*scale),Margin=new Padding((int)(3*scale))};
             b.Click+=(s,e)=>InvokeAction(action);
             buttons.Controls.Add(b);
         }

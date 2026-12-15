@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Office=Microsoft.Office.Core;
 [assembly:ComVisible(false)]
-[assembly:System.Reflection.AssemblyVersion("0.1.3.0")]
+[assembly:System.Reflection.AssemblyVersion("0.1.4.0")]
 namespace StyleManager {
 [ComImport,ComVisible(true),Guid("B65AD801-ABAF-11D0-BB8B-00A0C90F2744"),InterfaceType(ComInterfaceType.InterfaceIsDual)]
 public interface IExtension {
@@ -18,6 +18,7 @@ public interface IExtension {
 public interface IActions {
     [DispId(51)]void Run(Office.IRibbonControl control);
     [DispId(52)]string Status();
+    [DispId(53)]void RibbonLoaded(Office.IRibbonUI ui);
 }
 [ComVisible(true),Guid("8ABDB697-F264-40C9-8CCF-E38CB4F79FB6"),ProgId("StyleManager.WordTools"),
  ClassInterface(ClassInterfaceType.None),ComDefaultInterface(typeof(IActions))]
@@ -39,15 +40,15 @@ public class WordTools:IExtension,Office.IRibbonExtensibility,IActions {
     public void OnBeginShutdown(IntPtr custom){Close();}
     void Close(){if(panel!=null&&!panel.IsDisposed)panel.Close();}
     public string Status(){return ribbon?"Ribbon ready":"Connected";}
+    public void RibbonLoaded(Office.IRibbonUI ui){ribbon=true;Trace("Ribbon loaded");}
     static string Button(string id,string label,string icon){
         return "<button id='sm"+id+"' label='"+label+"' size='large' imageMso='"+icon+"' onAction='Run'/>";
     }
     public string GetCustomUI(string id){
-        ribbon=true;
         Trace("Ribbon requested "+id);
-        return "<customUI xmlns='http://schemas.microsoft.com/office/2009/07/customui'><ribbon><tabs><tab id='smTab' label='样式管家'>"+
+        return "<customUI xmlns='http://schemas.microsoft.com/office/2009/07/customui' onLoad='RibbonLoaded'><ribbon><tabs><tab id='smTab' label='样式管家' insertAfterMso='TabHome'>"+
         "<group id='smTemplate' label='模板与样式'>"+Button("Choose","选择模板","FileOpen")+Button("Sync","同步样式","RefreshAll")+Button("Panel","样式面板","StylesPane")+"</group>"+
-        "<group id='smCheck' label='文档整理'>"+Button("Check","检查清理","FindDialog")+Button("Repair","修复副本","FileSaveAs")+Button("Lock","锁定样式","Lock")+Button("Unlock","解锁样式","ProtectDocument")+"</group>"+
+        "<group id='smDocumentGroup' label='文档整理'>"+Button("Check","检查清理","FindDialog")+Button("Repair","修复副本","FileSaveAs")+Button("Lock","锁定样式","Lock")+Button("Unlock","解锁样式","ProtectDocument")+"</group>"+
         "<group id='smFit' label='版面适配'>"+Button("Images","缩小超宽图片","PictureInsertFromFile")+Button("Tables","调整超宽表格","TableInsert")+"</group></tab></tabs></ribbon></customUI>";
     }
     public void Run(Office.IRibbonControl control){

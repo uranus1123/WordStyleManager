@@ -12,5 +12,7 @@ if($LASTEXITCODE){throw 'Add-in build failed'}
 if($LASTEXITCODE){throw 'Setup build failed'}
 & $csc /nologo /codepage:65001 /target:winexe /platform:x64 /out:bin\WordStyleManager-Standalone.exe /reference:System.IO.Compression.dll,System.IO.Compression.FileSystem.dll Standalone.cs Catalog.cs Panel.cs
 if($LASTEXITCODE){throw 'Standalone build failed'}
-& $csc /nologo /codepage:65001 /out:bin\Smoke.exe /reference:bin\StyleManager.dll /reference:System.IO.Compression.dll,System.IO.Compression.FileSystem.dll Smoke.cs
+& $csc /nologo /codepage:65001 /out:bin\Smoke.exe /reference:$office /reference:bin\StyleManager.dll /reference:System.IO.Compression.dll,System.IO.Compression.FileSystem.dll Smoke.cs
 if($LASTEXITCODE){throw 'Tests build failed'}
+& .\bin\Smoke.exe --ribbon
+if($LASTEXITCODE){throw 'Invalid ribbon layout'}

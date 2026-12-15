@@ -20,7 +20,7 @@ partial class Setup {
         string file=Path.Combine(dir,"StyleManager.dll");
         string log=Path.Combine(dir,"startup.log");
         var report=new StringBuilder();
-        report.AppendLine("Word 样式管家 0.1.3 | "+DateTime.Now.ToString("s"));
+        report.AppendLine("Word 样式管家 0.1.4 | "+DateTime.Now.ToString("s"));
         report.AppendLine("CLR "+Environment.Version+" / x64");
         bool activation=false,loaded=false;
         try{
@@ -71,18 +71,18 @@ partial class Setup {
                     if(input.Length>=offset)input.Position=offset;
                     using(var reader=new StreamReader(input))trace=reader.ReadToEnd();
                 }
-                if(trace.Contains("Ribbon requested"))break;
+                if(trace.Contains("Ribbon loaded"))break;
                 System.Threading.Thread.Sleep(100);
             }
             report.AppendLine(trace);
-            loaded=connected && trace.Contains(" Connected") && trace.Contains("Ribbon requested");
+            loaded=connected && trace.Contains(" Connected") && trace.Contains("Ribbon loaded");
         }catch(Exception e){Failure(report,"Word 加载",e);}
         finally{
             try{if(doc!=null)doc.Close(0);}catch(Exception e){Failure(report,"关闭测试文档",e);}
             try{if(app!=null && app.Documents.Count==0)app.Quit(0);}catch(Exception e){Failure(report,"退出测试实例",e);}
         }
         bool ok=activation&&loaded;
-        string result=ok?"已验证 COM 连接和 Word 功能区请求。":"未能验证正常加载。请查看报告中的错误码及启动记录。";
+        string result=ok?"已验证 COM 连接和 Word 功能区加载回调。":"未能验证正常加载。请查看报告中的错误码及启动记录。";
         report.AppendLine(result);
         File.WriteAllText(output,report.ToString().Replace(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"%USERPROFILE%"),Encoding.UTF8);
         if(!silent){

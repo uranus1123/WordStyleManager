@@ -3,7 +3,7 @@ using System.Threading;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 
-[assembly:System.Reflection.AssemblyVersion("0.1.3.0")]
+[assembly:System.Reflection.AssemblyVersion("0.1.4.0")]
 namespace StyleManager {
     static class Standalone {
         [STAThread] static int Main(string[] args) {
@@ -29,7 +29,8 @@ namespace StyleManager {
                     refresh.Click+=(s,e)=>{try{bind();}catch(Exception ex){MessageBox.Show(ex.Message);}};
                     panel.Controls.Add(refresh);
                     refresh.BringToFront();
-                    panel.Height+=42;
+                    refresh.Height=panel.Font.Height*2;
+                    panel.Height+=refresh.Height;
                     bind();
                     if(check)panel.Shown+=(s,e)=>panel.BeginInvoke(new Action(panel.Close));
                     Application.Run(panel);
