@@ -1,0 +1,8 @@
+bin/
+*.docx
+*.dotx
+*.docm
+*.dotm
+*.zip
+*.user
+
