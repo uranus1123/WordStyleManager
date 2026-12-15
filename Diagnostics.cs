@@ -20,18 +20,16 @@ partial class Setup {
         string file=Path.Combine(dir,"StyleManager.dll");
         string log=Path.Combine(dir,"startup.log");
         var report=new StringBuilder();
-        report.AppendLine("Word 样式管家 0.1.2 | "+DateTime.Now.ToString("s"));
+        report.AppendLine("Word 样式管家 0.1.3 | "+DateTime.Now.ToString("s"));
         report.AppendLine("CLR "+Environment.Version+" / x64");
         bool activation=false,loaded=false;
         try{
             report.AppendLine("LoadBehavior = "+Registry.GetValue(@"HKEY_CURRENT_USER\"+addin,"LoadBehavior","缺失"));
             report.AppendLine("DLL = "+AssemblyName.GetAssemblyName(file).FullName);
-            using(var k=user.OpenSubKey(cls+@"\InprocServer32")){
-                string path=k==null?"":k.GetValue("CodeBase") as string??"";
-                report.AppendLine("CodeBase 使用原始路径 = "+String.Equals(file,path,StringComparison.OrdinalIgnoreCase));
-                report.AppendLine("CodeBase 文件可读取 = "+File.Exists(path));
-                if(path.StartsWith("file:",StringComparison.OrdinalIgnoreCase)&&path.Contains("%"))
-                    report.AppendLine("检测到旧版转义路径。请运行 0.1.2 安装或修复。");
+            using(var k=Registry.ClassesRoot.OpenSubKey(@"CLSID\"+guid+@"\InprocServer32")){
+                string path=k==null?"":k.GetValue("") as string??"";
+                report.AppendLine("系统生效的 WordBridge 路径匹配 = "+String.Equals(Path.Combine(dir,"WordBridge.dll"),path,StringComparison.OrdinalIgnoreCase));
+                report.AppendLine("加载入口文件存在 = "+File.Exists(path));
             }
             var type=Type.GetTypeFromProgID(id,true);
             object instance=Activator.CreateInstance(type);

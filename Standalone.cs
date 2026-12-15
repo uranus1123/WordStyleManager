@@ -3,7 +3,7 @@ using System.Threading;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 
-[assembly:System.Reflection.AssemblyVersion("0.1.2.0")]
+[assembly:System.Reflection.AssemblyVersion("0.1.3.0")]
 namespace StyleManager {
     static class Standalone {
         [STAThread] static int Main(string[] args) {
