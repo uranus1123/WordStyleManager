@@ -8,5 +8,7 @@ New-Item -ItemType Directory -Force bin | Out-Null
 if($LASTEXITCODE){throw 'Add-in build failed'}
 & $csc /nologo /codepage:65001 /target:winexe /platform:x64 /out:bin\WordStyleManager-Setup.exe /resource:bin\StyleManager.dll,plugin Setup.cs Diagnostics.cs
 if($LASTEXITCODE){throw 'Setup build failed'}
+& $csc /nologo /codepage:65001 /target:winexe /platform:x64 /out:bin\WordStyleManager-Standalone.exe /reference:System.IO.Compression.dll,System.IO.Compression.FileSystem.dll Standalone.cs Catalog.cs Panel.cs
+if($LASTEXITCODE){throw 'Standalone build failed'}
 & $csc /nologo /codepage:65001 /out:bin\Smoke.exe /reference:bin\StyleManager.dll /reference:System.IO.Compression.dll,System.IO.Compression.FileSystem.dll Smoke.cs
 if($LASTEXITCODE){throw 'Tests build failed'}

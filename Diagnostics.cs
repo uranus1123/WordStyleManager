@@ -20,20 +20,32 @@ partial class Setup {
         string file=Path.Combine(dir,"StyleManager.dll");
         string log=Path.Combine(dir,"startup.log");
         var report=new StringBuilder();
-        report.AppendLine("Word 样式管家 0.1.1 | "+DateTime.Now.ToString("s"));
+        report.AppendLine("Word 样式管家 0.1.2 | "+DateTime.Now.ToString("s"));
         report.AppendLine("CLR "+Environment.Version+" / x64");
         bool activation=false,loaded=false;
         try{
             report.AppendLine("LoadBehavior = "+Registry.GetValue(@"HKEY_CURRENT_USER\"+addin,"LoadBehavior","缺失"));
             report.AppendLine("DLL = "+AssemblyName.GetAssemblyName(file).FullName);
             using(var k=user.OpenSubKey(cls+@"\InprocServer32")){
-                report.AppendLine("CodeBase 路径匹配 = "+(k!=null && new Uri(file).AbsoluteUri.Equals(k.GetValue("CodeBase") as string,StringComparison.OrdinalIgnoreCase)));
+                string path=k==null?"":k.GetValue("CodeBase") as string??"";
+                report.AppendLine("CodeBase 使用原始路径 = "+String.Equals(file,path,StringComparison.OrdinalIgnoreCase));
+                report.AppendLine("CodeBase 文件可读取 = "+File.Exists(path));
+                if(path.StartsWith("file:",StringComparison.OrdinalIgnoreCase)&&path.Contains("%"))
+                    report.AppendLine("检测到旧版转义路径。请运行 0.1.2 安装或修复。");
             }
             var type=Type.GetTypeFromProgID(id,true);
             object instance=Activator.CreateInstance(type);
             report.AppendLine("COM 激活成功 "+instance.GetType().FullName);
             activation=instance.GetType().GUID.ToString("B").Equals(guid,StringComparison.OrdinalIgnoreCase);
-        }catch(Exception e){Failure(report,"注册或 COM 激活",e);}
+        }catch(Exception e){
+            Failure(report,"注册或 COM 激活",e);
+            try{
+                var assembly=Assembly.LoadFrom(file);
+                assembly.GetType(id,true);
+                foreach(var dep in assembly.GetReferencedAssemblies())Assembly.Load(dep);
+                report.AppendLine("DLL 及直接依赖加载成功");
+            }catch(Exception ex){Failure(report,"直接加载 DLL 或依赖",ex);}
+        }
         try{
             using(var key=user.OpenSubKey(@"Software\Microsoft\Office\16.0\Word\Resiliency\DisabledItems")){
                 if(key!=null)foreach(string n in key.GetValueNames()){
