@@ -101,6 +101,7 @@ public class ManagerPanel:Form {
                 doc.CopyStylesFromTemplate(temp);
             }finally{if(t!=null)t.Close(0);if(File.Exists(temp))File.Delete(temp);}
         }else doc.CopyStylesFromTemplate(path);
+        foreach(dynamic v in doc.Variables)if(v.Name==variable){v.Value=path;return;}
         doc.Variables.Add(variable,path);
     }
     public void SetLock(bool enable){
@@ -138,7 +139,8 @@ public class ManagerPanel:Form {
                     foreach(var el in xml.Descendants()){
                         if(el.Name==w+"style"&&part.FullName=="word/styles.xml"&&el.Element(w+"name")!=null)
                             ids[(string)el.Element(w+"name").Attribute(w+"val")]=(string)el.Attribute(w+"styleId");
-                        if(el.Attribute(w+"val")!=null)refs.Add((string)el.Attribute(w+"val"));
+                        string value=(string)el.Attribute(w+"val");
+                        if(value!=null && el.Name!=w+"name" && !(el.Name==w+"next" && value==(string)el.Parent.Attribute(w+"styleId")))refs.Add(value);
                     }
                 }
             }
@@ -207,8 +209,8 @@ public class ManagerPanel:Form {
             if(action=="Apply"){
                 if(list.SelectedItem==null)throw new Exception("请先选择样式。");
                 dynamic s=doc.Styles[list.SelectedItem.ToString()];
-                if(s.Type==3)app.Selection.Tables[1].set_Style(s.NameLocal);
-                else app.Selection.set_Style(s.NameLocal);
+                if(s.Type==3)app.Selection.Tables[1].Style=s.NameLocal;
+                else app.Selection.Style=s.NameLocal;
                 return;
             }
             if(action=="Repair"){

@@ -19,25 +19,51 @@ class Smoke {
                     if(template==null&&entry.Name.EndsWith(".dotx"))template=path;
                 }
             }
+            var reference=new Catalog(template);
+            string damaged=Path.Combine(dir,"damaged.docx"),fixedFile=Path.Combine(dir,"fixed.docx");
+            using(var zip=ZipFile.Open(damaged,ZipArchiveMode.Create))
+            using(var writer=new StreamWriter(zip.CreateEntry("word/styles.xml").Open())){
+                var w=(System.Xml.Linq.XNamespace)"http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+                string first=reference.Names[0];
+                writer.Write(new System.Xml.Linq.XElement(w+"styles",new System.Xml.Linq.XElement(w+"style",
+                    new System.Xml.Linq.XAttribute(w+"type",reference.Types[first]),
+                    new System.Xml.Linq.XElement(w+"name",new System.Xml.Linq.XAttribute(w+"val",first+",,,,")),
+                    new System.Xml.Linq.XElement(w+"aliases",new System.Xml.Linq.XAttribute(w+"val","Keep,,,Keep")))));
+            }
+            if(reference.Repair(damaged,fixedFile)!=1||!new Catalog(fixedFile).Allowed.Contains("Keep")||
+               reference.Repair(fixedFile,Path.Combine(dir,"again.docx"))!=0)throw new Exception("Alias test failed");
+            Console.WriteLine("Alias repair OK");
             if(args.Length==1)return 0;
             app=Activator.CreateInstance(Type.GetTypeFromProgID("Word.Application"));
-            app.Visible=false;app.DisplayAlerts=0;
+            app.DisplayAlerts=0;
+            d=app.Documents.Add();
+            app.Visible=true;
             dynamic addin=app.COMAddIns.Item("StyleManager.WordTools");
             Console.WriteLine("Connect "+addin.Connect);
+            
             if(!addin.Connect)addin.Connect=true;
-            Console.WriteLine(addin.Object.Status());
-            d=app.Documents.Add();
+            Console.WriteLine("HWND "+app.ActiveWindow.Hwnd);
+            string log=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WordStyleManager","startup.log");
+            Console.WriteLine(File.Exists(log)?File.ReadAllText(log):"No trace");
+            if(!File.ReadAllText(log).Contains("Ribbon requested"))throw new Exception("Ribbon not loaded");
+            app.Visible=false;
             d.Content.Text="test";
-            d.Styles.Add("ExtraUnused",1);
+            d.Styles.Add("ExtraUnused",2);
             d.SaveAs2(Path.Combine(dir,"test.docx"),16);
             using(var panel=new ManagerPanel((object)app)){
                 panel.Attach((object)d);
                 panel.LoadTemplate(template);
                 Console.WriteLine("Loaded");
                 panel.Sync();
+                app.Selection.Style=d.Styles[1].NameLocal;
+                Console.WriteLine("Style applied");
+                d.Styles.Add("TestNewUnused",1);
                 Console.WriteLine("Synced "+d.Styles.Count);
                 d.Save();
-                Console.WriteLine("Unused "+String.Join(" ",panel.Unused()));
+                var unused=panel.Unused();
+                if(!unused.Contains("ExtraUnused"))throw new Exception("Unused style not detected");
+                d.Styles["ExtraUnused"].Delete();
+                Console.WriteLine("Cleanup OK");
                 panel.SetLock(true);
                 Console.WriteLine("Locked "+d.EnforceStyle+" "+d.ProtectionType);
                 panel.SetLock(false);
@@ -46,9 +72,17 @@ class Smoke {
                 t.AllowAutoFit=false;t.Columns.SetWidth(300f,0);
                 Console.WriteLine(ManagerPanel.Fit(d,true,true));
                 Console.WriteLine(t.Columns[1].Width);
+                string pic=Path.Combine(dir,"test.png");
+                using(var bitmap=new System.Drawing.Bitmap(800,400))bitmap.Save(pic);
+                dynamic img=d.InlineShapes.AddPicture(pic,false,true,d.Range(d.Content.End-1,d.Content.End-1));
+                img.Width=600f;img.Height=300f;
+                Console.WriteLine(ManagerPanel.Fit(d,true,false));
+                Console.WriteLine("Picture "+img.Width+" x "+img.Height);
             }
             return 0;
         }catch(Exception ex){Console.WriteLine(ex);return 1;}
         finally{if(d!=null)d.Close(0);if(app!=null)app.Quit(0);Directory.Delete(dir,true);}
     }
 }
+
+

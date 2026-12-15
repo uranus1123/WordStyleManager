@@ -6,13 +6,13 @@ using Office=Microsoft.Office.Core;
 [assembly:ComVisible(false)]
 [assembly:System.Reflection.AssemblyVersion("0.1.0.0")]
 namespace StyleManager {
-[ComVisible(true),Guid("B65AD801-ABAF-11D0-BB8B-00A0C90F2744"),InterfaceType(ComInterfaceType.InterfaceIsDual)]
+[ComImport,ComVisible(true),Guid("B65AD801-ABAF-11D0-BB8B-00A0C90F2744"),InterfaceType(ComInterfaceType.InterfaceIsDual)]
 public interface IExtension {
-    [DispId(1)]void OnConnection([MarshalAs(UnmanagedType.IDispatch)] object application,int mode,[MarshalAs(UnmanagedType.IDispatch)]object addin,ref Array custom);
-    [DispId(2)]void OnDisconnection(int mode,ref Array custom);
-    [DispId(3)]void OnAddInsUpdate(ref Array custom);
-    [DispId(4)]void OnStartupComplete(ref Array custom);
-    [DispId(5)]void OnBeginShutdown(ref Array custom);
+    [DispId(1)]void OnConnection([MarshalAs(UnmanagedType.IDispatch)] object application,int mode,[MarshalAs(UnmanagedType.IDispatch)]object addin,IntPtr custom);
+    [DispId(2)]void OnDisconnection(int mode,IntPtr custom);
+    [DispId(3)]void OnAddInsUpdate(IntPtr custom);
+    [DispId(4)]void OnStartupComplete(IntPtr custom);
+    [DispId(5)]void OnBeginShutdown(IntPtr custom);
 }
 [ComVisible(true),Guid("29A05696-5DC7-461D-A510-00A51E7383F0"),InterfaceType(ComInterfaceType.InterfaceIsIDispatch)]
 public interface IActions {
@@ -22,14 +22,17 @@ public interface IActions {
 [ComVisible(true),Guid("8ABDB697-F264-40C9-8CCF-E38CB4F79FB6"),ProgId("StyleManager.WordTools"),
  ClassInterface(ClassInterfaceType.None),ComDefaultInterface(typeof(IActions))]
 public class WordTools:IExtension,Office.IRibbonExtensibility,IActions {
-    dynamic app;
+    public WordTools(){Trace("Created");} dynamic app;
     ManagerPanel panel;
     bool ribbon;
-    public void OnConnection(object application,int mode,object addin,ref Array custom){app=application; ((dynamic)addin).Object=this;}
-    public void OnDisconnection(int mode,ref Array custom){Close();app=null;}
-    public void OnAddInsUpdate(ref Array custom){}
-    public void OnStartupComplete(ref Array custom){}
-    public void OnBeginShutdown(ref Array custom){Close();}
+    static void Trace(string text){
+        try{File.WriteAllText(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WordStyleManager","startup.log"),DateTime.Now+" "+text);}catch(IOException){}catch(UnauthorizedAccessException){}
+    }
+    public void OnConnection(object application,int mode,object addin,IntPtr custom){app=application; Trace("Connected");}
+    public void OnDisconnection(int mode,IntPtr custom){Close();app=null;}
+    public void OnAddInsUpdate(IntPtr custom){}
+    public void OnStartupComplete(IntPtr custom){}
+    public void OnBeginShutdown(IntPtr custom){Close();}
     void Close(){if(panel!=null&&!panel.IsDisposed)panel.Close();}
     public string Status(){return ribbon?"Ribbon ready":"Connected";}
     static string Button(string id,string label,string icon){
@@ -37,6 +40,7 @@ public class WordTools:IExtension,Office.IRibbonExtensibility,IActions {
     }
     public string GetCustomUI(string id){
         ribbon=true;
+        Trace("Ribbon requested "+id);
         return "<customUI xmlns='http://schemas.microsoft.com/office/2009/07/customui'><ribbon><tabs><tab id='smTab' label='样式管家'>"+
         "<group id='smTemplate' label='模板与样式'>"+Button("Choose","选择模板","FileOpen")+Button("Sync","同步样式","RefreshAll")+Button("Panel","样式面板","StylesPane")+"</group>"+
         "<group id='smCheck' label='文档整理'>"+Button("Check","检查清理","FindDialog")+Button("Repair","修复副本","FileSaveAs")+Button("Lock","锁定样式","Lock")+Button("Unlock","解锁样式","ProtectDocument")+"</group>"+
@@ -57,3 +61,6 @@ public class WordTools:IExtension,Office.IRibbonExtensibility,IActions {
     }
 }
 }
+
+
+
