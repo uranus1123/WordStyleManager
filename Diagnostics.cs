@@ -20,7 +20,7 @@ partial class Setup {
         string file=Path.Combine(dir,"StyleManager.dll");
         string log=Path.Combine(dir,"startup.log");
         var report=new StringBuilder();
-        report.AppendLine("Word 样式管家 0.1.4 | "+DateTime.Now.ToString("s"));
+        report.AppendLine("Word 样式管家 0.1.5 | "+DateTime.Now.ToString("s"));
         report.AppendLine("CLR "+Environment.Version+" / x64");
         bool activation=false,loaded=false;
         try{

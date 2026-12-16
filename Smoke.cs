@@ -59,25 +59,41 @@ class Smoke {
             app.Visible=false;
             d.Content.Text="test";
             d.Styles.Add("ExtraUnused",2);
+            d.Styles.Add("ExtraKeep",2);
+            d.Styles.Add("ExtraSecond",2);
             d.SaveAs2(Path.Combine(dir,"test.docx"),16);
             using(var panel=new ManagerPanel((object)app)){
                 panel.Attach((object)d);
                 panel.LoadTemplate(template);
                 Console.WriteLine("Loaded");
-                panel.Sync();
+                string backup=panel.Sync();
+                if(!File.Exists(backup))throw new Exception("Missing sync backup");
                 app.Selection.Style=d.Styles[1].NameLocal;
                 Console.WriteLine("Style applied");
                 d.Styles.Add("TestNewUnused",1);
                 Console.WriteLine("Synced "+d.Styles.Count);
                 d.Save();
+                var selected=panel.Scan().Where(f=>f.Action==CleanupAction.Delete &&
+                    (f.Name=="ExtraUnused"||f.Name=="ExtraSecond")).ToList();
+                if(selected.Count!=2)throw new Exception("Unused styles not detected");
+                Console.WriteLine(panel.ProcessSelection(selected));
+                d.Save();
                 var unused=panel.Unused();
-                if(!unused.Contains("ExtraUnused"))throw new Exception("Unused style not detected");
-                d.Styles["ExtraUnused"].Delete();
-                Console.WriteLine("Cleanup OK");
+                if(!unused.Contains("ExtraKeep")||unused.Contains("ExtraUnused")||unused.Contains("ExtraSecond"))
+                    throw new Exception("Selection mismatch");
+                Console.WriteLine("Selective batch OK");
                 panel.SetLock(true);
                 Console.WriteLine("Locked "+d.EnforceStyle+" "+d.ProtectionType);
                 panel.SetLock(false);
                 Console.WriteLine("Unlocked "+d.EnforceStyle);
+                if(d.EnforceStyle)throw new Exception("Still locked");
+                d.EnforceStyle=true;
+                bool blocked=false;
+                try{panel.SetLock(false);}catch(Exception){blocked=true;}
+                if(!blocked||!d.EnforceStyle)throw new Exception("Missing marker not detected");
+                panel.SetLock(false,true);
+                if(d.EnforceStyle)throw new Exception("Untracked unlock failed");
+                Console.WriteLine("Untracked lock OK");
                 dynamic t=d.Tables.Add(d.Range(0,0),2,2);
                 t.AllowAutoFit=false;t.Columns.SetWidth(300f,0);
                 Console.WriteLine(ManagerPanel.Fit(d,true,true));
@@ -88,6 +104,8 @@ class Smoke {
                 img.Width=600f;img.Height=300f;
                 Console.WriteLine(ManagerPanel.Fit(d,true,false));
                 Console.WriteLine("Picture "+img.Width+" x "+img.Height);
+                if(Directory.GetFiles(dir,"*_备份_*").Length!=1)throw new Exception("Unexpected backup");
+                Console.WriteLine("Only sync created a backup");
             }
             return 0;
         }catch(Exception ex){Console.WriteLine(ex);return 1;}

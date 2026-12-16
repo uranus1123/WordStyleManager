@@ -45,6 +45,17 @@ class CatalogTests {
                 "ambiguous or incompatible styles skipped");
             Check(before.SequenceEqual(File.ReadAllBytes(source)), "source unchanged");
             Check(catalog.Repair(output, Path.Combine(dir, "again.docx")) == 0, "idempotence");
+            var scan = catalog.ScanAliases(source);
+            Check(scan["示例"] && !scan["Same"] && !scan["Type"], "review unsafe aliases without changing them");
+            var extra=Style("Extra", "");
+            extra.SetAttributeValue(W+"customStyle","1");
+            var mixed=Path.Combine(dir,"mixed.docx");
+            var cleaned=Path.Combine(dir,"cleaned.docx");
+            Write(mixed, Style("示例,,,", ""), Style("Same,,,", ""),extra);
+            var repair=new System.Collections.Generic.HashSet<string>{"示例"};
+            var delete=new System.Collections.Generic.HashSet<string>{"Extra"};
+            Check(catalog.Repair(mixed,cleaned,repair,delete)==2 &&
+                new Catalog(cleaned).Names.SequenceEqual(new[]{"示例","Same,,,"}), "mixed selection respects unchecked items");
         } finally {
             Directory.Delete(dir, true);
         }

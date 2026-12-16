@@ -91,12 +91,17 @@ public class ManagerPanel:Form {
     }
     public static string Backup(dynamic d){
         if(!d.Saved||!File.Exists((string)d.FullName)||!new[]{".docx",".docm"}.Contains(Path.GetExtension((string)d.Name).ToLowerInvariant()))
-            throw new Exception("请先保存为本地 DOCX 或 DOCM 文件，再执行批量操作。");
+            throw new Exception("请先保存为本地 DOCX 或 DOCM 文件，再同步样式。");
         string backup=CopyName(d,"备份");
         File.Copy((string)d.FullName,backup,false);
         return backup;
     }
-    public void Sync(){
+    public string Sync(){
+        string backup=Backup(doc);
+        try{CopyTemplate();return backup;}
+        catch(Exception e){throw new Exception(e.Message+"\n同步前备份\n"+backup,e);}
+    }
+    void CopyTemplate(){
         if(Path.GetExtension(path).Equals(".docx",StringComparison.OrdinalIgnoreCase)){
             string temp=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".dotx");
             dynamic t=null;
@@ -110,30 +115,69 @@ public class ManagerPanel:Form {
         foreach(dynamic v in doc.Variables)if(v.Name==variable){v.Value=path;return;}
         doc.Variables.Add(variable,path);
     }
-    public void SetLock(bool enable){
-        const string marker="WSM_Locked";
-        if((int)doc.ProtectionType!=-1)throw new Exception("文档已受保护，请先在 Word 中检查保护设置。");
-        if(enable){
-            if(doc.EnforceStyle)throw new Exception("已存在格式限制。");
-            var previous=new List<string>();
-            foreach(dynamic s in doc.Styles){
-                string n=Catalog.MainName((string)s.NameLocal);
-                if(s.Locked)previous.Add(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(n)));
-            }
-            doc.Variables.Add(marker,"v1:"+String.Join(",",previous));
-            foreach(dynamic s in doc.Styles)s.Locked=!allowed.Contains(Catalog.MainName((string)s.NameLocal));
-            doc.EnforceStyle=true;
-        }else{
-            string state="";
-            try{state=doc.Variables[marker].Value;}catch(System.Runtime.InteropServices.COMException){}
-            if(!state.StartsWith("v1:"))throw new Exception("没有本插件保存的锁定记录。");
-            var prior=new HashSet<string>(state.Substring(3).Split(','));
-            doc.EnforceStyle=false;
-            foreach(dynamic s in doc.Styles)s.Locked=prior.Contains(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(Catalog.MainName((string)s.NameLocal))));
-            doc.Variables[marker].Delete();
-        }
+    const string marker="WSM_Locked";
+    string LockRecord(){
+        foreach(dynamic v in doc.Variables)if(v.Name==marker)return (string)v.Value;
+        return null;
     }
-    public List<string> Unused(){
+    static string EncodeStyle(string name){
+        return Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(Catalog.MainName(name)));
+    }
+    void CheckWritable(){
+        if(doc.ReadOnly)throw new Exception("文档为只读，请切换到可编辑的文档。");
+        if((int)doc.ProtectionType!=-1)throw new Exception("Word 正在限制编辑，请到“审阅 → 限制编辑”检查保护状态。");
+    }
+    public void SetLock(bool enable,bool allowUntracked=false){
+        CheckWritable();
+        string state=LockRecord();
+        if(enable){
+            if(doc.EnforceStyle||state!=null)throw new Exception("已有格式限制或待恢复记录，请先解锁样式。");
+            var previous=new List<string>();
+            foreach(dynamic s in doc.Styles)
+                if(s.Locked)previous.Add(EncodeStyle((string)s.NameLocal));
+            doc.Variables.Add(marker,"v1:"+String.Join(",",previous));
+            foreach(dynamic s in doc.Styles){
+                bool locked=!allowed.Contains(Catalog.MainName((string)s.NameLocal));
+                if((bool)s.Locked!=locked)s.Locked=locked;
+            }
+            doc.EnforceStyle=true;
+            if(!doc.EnforceStyle)throw new Exception("Word 未启用格式限制，请执行解锁恢复原有设置。");
+            return;
+        }
+        if(state==null){
+            if(!doc.EnforceStyle)return;
+            if(!allowUntracked)throw new Exception("找不到锁定记录，需要确认后才可关闭格式限制。");
+        }else if(!state.StartsWith("v1:",StringComparison.Ordinal))
+            throw new Exception("锁定记录无法识别，已保留。请检查 Word 的限制编辑设置。");
+        if(doc.EnforceStyle)doc.EnforceStyle=false;
+        if(doc.EnforceStyle)throw new Exception("Word 仍在强制执行格式限制，请检查“审阅 → 限制编辑”。");
+        if(state!=null){
+            var prior=new HashSet<string>(state.Substring(3).Split(','));
+            var failed=new List<string>();
+            foreach(dynamic s in doc.Styles){
+                string name=s.NameLocal;
+                bool locked=prior.Contains(EncodeStyle(name));
+                try{
+                    if((bool)s.Locked==locked)continue;
+                    s.Locked=locked;
+                    if((bool)s.Locked!=locked)failed.Add(name);
+                }catch(System.Runtime.InteropServices.COMException){failed.Add(name);}
+            }
+            if(failed.Count>0)throw new Exception("未能恢复 "+failed.Count+" 个样式，已保留记录，可重试。\n"+String.Join("、",failed.Take(8)));
+        }
+        // Some Word versions re-enable enforcement when individual Locked flags change.
+        if(doc.EnforceStyle)doc.EnforceStyle=false;
+        CheckWritable();
+        if(doc.EnforceStyle)throw new Exception("格式限制仍生效。请检查 Word 的限制编辑设置后重试。");
+        if(state!=null)doc.Variables[marker].Delete();
+    }
+    public List<Finding> Scan(){
+        if(!doc.Saved||!File.Exists((string)doc.FullName)||
+           !new[]{".docx",".docm"}.Contains(Path.GetExtension((string)doc.Name).ToLowerInvariant()))
+            throw new Exception("检查清理需要读取已保存的本地 DOCX 或 DOCM，请先保存。");
+        var aliases=catalog.ScanAliases((string)doc.FullName);
+        var findings=aliases.Select(a=>new Finding(a.Key,a.Value?"名称或别名异常":"异常名称无法唯一匹配模板",
+            a.Value?CleanupAction.Repair:CleanupAction.Keep)).ToList();
         var refs=new HashSet<string>();
         var ids=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         XNamespace w="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -144,19 +188,47 @@ public class ManagerPanel:Form {
                     var xml=XDocument.Load(stream);
                     foreach(var el in xml.Descendants()){
                         if(el.Name==w+"style"&&part.FullName=="word/styles.xml"&&el.Element(w+"name")!=null)
-                            ids[(string)el.Element(w+"name").Attribute(w+"val")]=(string)el.Attribute(w+"styleId");
+                            {
+                                string key=(string)el.Element(w+"name").Attribute(w+"val")??"";
+                                ids[key]=ids.ContainsKey(key)||!new[]{"1","true","on"}.Contains((string)el.Attribute(w+"customStyle"))?null:(string)el.Attribute(w+"styleId");
+                            }
                         string value=(string)el.Attribute(w+"val");
                         if(value!=null && el.Name!=w+"name" && !(el.Name==w+"next" && value==(string)el.Parent.Attribute(w+"styleId")))refs.Add(value);
                     }
                 }
             }
         }
-        var result=new List<string>();
         foreach(dynamic s in doc.Styles){
+            if(s.BuiltIn)continue;
             string name=Catalog.MainName((string)s.NameLocal);
-            if(!s.BuiltIn&&!allowed.Contains(name)&&ids.ContainsKey(name)&&!refs.Contains(ids[name]))result.Add(name);
+            if(allowed.Contains(name)||catalog.Allowed.Contains(name)||aliases.ContainsKey(name))continue;
+            bool safe=ids.ContainsKey(name)&&!String.IsNullOrEmpty(ids[name])&&!refs.Contains(ids[name]);
+            findings.Add(new Finding(name,safe?"模板外，未检测到引用":"模板外，已引用或存在依赖",
+                safe?CleanupAction.Delete:CleanupAction.Keep));
         }
-        return result;
+        return findings;
+    }
+    public List<string> Unused(){
+        return Scan().Where(f=>f.Action==CleanupAction.Delete).Select(f=>f.Name).ToList();
+    }
+    public string ProcessSelection(List<Finding> selection){
+        CheckWritable();
+        if(!Object.ReferenceEquals((object)doc,(object)app.ActiveDocument)||!doc.Saved||doc.EnforceStyle||hash!=Fingerprint(path))
+            throw new Exception("文档、模板或锁定状态已变化，请重新检查。");
+        var repairs=new HashSet<string>(selection.Where(f=>f.Action==CleanupAction.Repair).Select(f=>f.Name),StringComparer.OrdinalIgnoreCase);
+        var delete=new HashSet<string>(selection.Where(f=>f.Action==CleanupAction.Delete).Select(f=>f.Name),StringComparer.OrdinalIgnoreCase);
+        if(repairs.Count>0){
+            string output=CopyName(doc,"修复");
+            int n=catalog.Repair((string)doc.FullName,output,repairs,delete);
+            return "已处理 "+n+" 项。请打开以下修复结果，当前文档未修改。\n"+output;
+        }
+        var failures=new List<string>();
+        foreach(string name in delete){
+            try{doc.Styles[name].Delete();}
+            catch(Exception e){failures.Add(name+" · "+e.Message);}
+        }
+        return "已删除 "+(delete.Count-failures.Count)+" 项，失败 "+failures.Count+" 项。请复核后保存。"+
+            (failures.Count==0?"":"\n"+String.Join("\n",failures.Take(10)));
     }
     public static string Fit(dynamic d,bool pictures,bool tables){
         int adjusted=0,skipped=0;
@@ -201,7 +273,6 @@ public class ManagerPanel:Form {
         return width;
     }
     public void InvokeAction(string action){
-        string backup="";
         try{
             if(!Object.ReferenceEquals((object)doc,(object)app.ActiveDocument))throw new Exception("活动文档已切换，请从功能区重新打开面板。");
             if(action=="Panel"){Activate();return;}
@@ -225,23 +296,35 @@ public class ManagerPanel:Form {
                 int count=catalog.Repair((string)doc.FullName,copy);
                 MessageBox.Show("修复 "+count+" 项，副本位于\n"+copy);return;
             }
-            if(doc.ReadOnly||doc.ProtectionType!=-1)throw new Exception("文档只读或已受保护。");
-            if(action!="Unlock"&&doc.EnforceStyle)throw new Exception("请先解锁样式。");
-            List<string> unused=null;
+            CheckWritable();
+            if(action=="Unlock"){
+                bool missing=LockRecord()==null;
+                if(missing&&!doc.EnforceStyle){MessageBox.Show(this,"当前文档未启用格式限制。");return;}
+                if(missing&&!Confirm("未找到样式管家的锁定记录。仅关闭当前文档的格式限制，保留各样式的原有属性。继续吗？"))return;
+                SetLock(false,missing);
+                MessageBox.Show(this,"已核验，Word 的格式限制已关闭。请保存文档。");return;
+            }
+            if(doc.EnforceStyle)throw new Exception("Word 格式限制仍生效。请先解锁样式，或检查“审阅 → 限制编辑”。");
             if(action=="Check"){
-                if(!doc.Saved)throw new Exception("请先保存文档再检查。");
-                unused=Unused();
-                if(unused.Count==0){MessageBox.Show("没有可安全删除的模板外自定义样式。");return;}
-                if(!Confirm("删除以下 "+unused.Count+" 个未被引用的自定义样式？\n"+String.Join("、",unused)))return;
-            }else if(!Confirm("将修改当前文档 "+doc.Name+"，并在同目录创建备份。继续吗？"))return;
-            backup=Backup(doc);
-            string msg="处理完成，请复核后保存。";
-            if(action=="Sync")Sync();
-            if(action=="Lock"||action=="Unlock")SetLock(action=="Lock");
-            if(unused!=null)foreach(string name in unused)doc.Styles[name].Delete();
-            if(fit)msg=Fit(doc,action!="Tables",action!="Images");
-            MessageBox.Show(msg+"\n原件备份\n"+backup);
-        }catch(Exception e){MessageBox.Show(e.Message+(backup==""?"":"\n如有部分修改，请从备份恢复\n"+backup),"样式管家");}
+                var findings=Scan();
+                if(findings.Count==0){MessageBox.Show(this,"未发现模板外自定义样式或异常名称。");return;}
+                using(var dialog=new CleanupDialog(findings)){
+                    if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+                    MessageBox.Show(this,ProcessSelection(dialog.Selection),"检查清理");
+                }
+                return;
+            }
+            if(action=="Sync"){
+                if(!Confirm("将同步样式至 "+doc.Name+"，同步前在同目录创建备份。继续吗？"))return;
+                string backup=Sync();
+                MessageBox.Show(this,"同步完成，请复核后保存。\n同步前备份\n"+backup);return;
+            }
+            if(!Confirm("将修改当前文档 "+doc.Name+"，不会创建备份。继续吗？"))return;
+            if(action=="Lock"){SetLock(true);MessageBox.Show(this,"已锁定样式，请保存文档。");}
+            if(fit)MessageBox.Show(this,Fit(doc,action!="Tables",action!="Images"));
+        }catch(Exception e){
+            MessageBox.Show(this,e.Message,action=="Unlock"?"解锁未完成":"样式管家",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+        }
     }
 }
 }

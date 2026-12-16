@@ -1,16 +1,16 @@
-# Word 样式管家 · 0.1.4 预览版
+# Word 样式管家 · 0.1.5 预览版
 
 把已有 Word 文档整理成指定模板的格式。选择外部模板后，可以同步样式、清理未使用的样式、修复异常别名，并按页面可用宽度缩小图片与表格。
 
 **Word Style Manager** is an open-source tool for Microsoft Word on Windows. Apply external templates, repair style aliases, and resize oversized images and tables. Issues and pull requests in English or Chinese are welcome.
 
-[功能说明与操作指南](docs/功能说明.md) · [下载安装包（v0.1.4）](https://github.com/uranus1123/WordStyleManager/releases/tag/v0.1.4)
+[功能说明与操作指南](docs/功能说明.md) · [下载安装包（v0.1.5）](https://github.com/uranus1123/WordStyleManager/releases/tag/v0.1.5)
 
 适用于 Windows x64、64 位 Microsoft 365 桌面版 Word 和 .NET Framework 4.8。Office 接口已嵌入加载项，只有编译时需要 Office PIA。仓库不含业务模板，直接读取外部文件。
 
 ## 选择运行方式
 
-- **Word 功能区** 使用 `WordStyleManager-Setup.exe`。0.1.4 修复了功能区控件标识重复的问题。关闭 Word 后直接覆盖安装，打开文档，在“开始”旁选择“样式管家”。
+- **Word 功能区** 使用 `WordStyleManager-Setup.exe`。关闭 Word 后直接覆盖安装，打开文档，在“开始”旁选择“样式管家”。
 - **免安装浮动面板** 先用 Word 打开目标文档，再运行 `WordStyleManager-Standalone.exe`。无需注册本加载项，复用同一套文档操作。切换文档后点“连接当前 Word 文档”。只运行其中一种方式即可。
 
 ## 使用
@@ -18,11 +18,11 @@
 1. 退出全部 Word 窗口，运行 Releases 中的 WordStyleManager-Setup.exe。选“是”安装或修复，选“否”进入诊断与卸载选项。仅写入当前用户目录和注册表，未签名。
 2. 打开本地 DOCX 副本，进入“样式管家”，选择可信 DOTX 或 DOCX。模板须先关闭。同步会将模板路径记入文档变量，外发前请注意路径隐私。
 3. 点击“同步样式”，复核编号和版面并保存。使用浮动面板搜索、双击套用样式。切换文档后请从功能区重新打开。
-4. “检查清理”列出未引用的模板外自定义样式，经确认才删除。已被正文或其他样式引用的项目保留。不会按相似名称强行合并。
+4. “检查清理”把扫描结果集中显示在一个窗口。勾选要删除或修复的项目后一次处理。灰色项保留。仅删除时修改当前文档，包含名称修复时将全部选中项写入同一个修复结果文件。
 5. “修复副本”从已保存的文件生成副本，只修复能唯一匹配模板的连续逗号名称及空白、重复别名。保留正常别名。原文档不会自动切换到新副本。
-6. 先进行图表适配，再锁定样式。锁定为 Word 格式限制，无密码，不是权限控制。解锁仅处理本工具记录的锁定。不要在保护、协同编辑或修订中的文档执行批处理。
+6. 解锁后会核验 Word 的实际格式限制状态。无插件记录时会单独征求确认，编辑保护仍须在 Word 中处理。
 
-批量操作前请保存，原文件自动备份到同目录。修改后先复核再保存。不要将备份与工作文件同时分发。
+**仅同步样式会自动备份。** 检查清理和修复副本需要读取已保存文件。其他操作请复核后保存。
 
 ## 范围
 
