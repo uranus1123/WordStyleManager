@@ -1,5 +1,9 @@
 # Word 样式管家 · 0.1.4 预览版
 
+把已有 Word 文档整理成指定模板的格式。选择外部模板后，可以同步样式、清理未使用的样式、修复异常别名，并按页面可用宽度缩小图片与表格。
+
+**Word Style Manager** is an open-source tool for Microsoft Word on Windows. Apply external templates, repair style aliases, and resize oversized images and tables. Issues and pull requests in English or Chinese are welcome.
+
 [功能说明与操作指南](docs/功能说明.md) · [下载安装包（v0.1.4）](https://github.com/uranus1123/WordStyleManager/releases/tag/v0.1.4)
 
 适用于 Windows x64、64 位 Microsoft 365 桌面版 Word 和 .NET Framework 4.8。Office 接口已嵌入加载项，只有编译时需要 Office PIA。仓库不含业务模板，直接读取外部文件。
@@ -25,14 +29,25 @@
 图表适配覆盖正文嵌入图片和常规等列结构表格，按节及可用宽度缩小，分栏取最窄栏。浮动图、页眉页脚、复杂表格和自动换行需要人工复核。Word 的自动重排可能改变分页。
 本版没有批量跨文档处理、样式映射编辑器、编号重建、文件夹监视、停靠式面板或严格粘贴限制。
 
+## 参与项目
+
+- [反馈问题](https://github.com/uranus1123/WordStyleManager/issues/new?template=bug_report.md) · [建议功能](https://github.com/uranus1123/WordStyleManager/issues/new?template=feature_request.md) · [贡献指南](CONTRIBUTING.md)
+- 第一次参与可以补充异常样式测试、验证不同显示缩放比例，或改进安装说明。请使用虚构内容复现，避免上传业务文件。
+- 只想验证样式修复时，在 Windows 上运行 `.\tests\run.ps1` 即可，无需安装 Word，也无需提供模板。
+
 ## 本地构建
 
 使用 Windows PowerShell 或 PowerShell 7，在已安装 Office PIA 15 的开发机运行：
 
 ```powershell
 .\build.ps1
+# 可选，使用自备的测试模板压缩包
 .\bin\Smoke.exe "模板集合.zip"
 ```
 
 产物在 bin 目录。安装后，关闭所有 Word 窗口，再向 Smoke.exe 追加 live 参数，使用包含 DOTX 的受信测试压缩包执行 Word 自动化测试。测试只操作临时文档。安装器支持 /quiet 和 /quiet /remove。
+
+## 许可证
+
+Copyright © 2026 uranus1123。项目采用 [GNU General Public License v3.0 only](LICENSE)（SPDX 标识 `GPL-3.0-only`），不提供任何担保。用户自行提供的模板和文档不包含在本仓库中。
 
